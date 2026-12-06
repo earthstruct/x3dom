@@ -6,6 +6,7 @@
     <script type="text/javascript" src="../../x3dom-include.js?full"></script>
     <style>
         label {margin: 5px;}
+        #customURL {margin: 5px;}
         select {
             padding: 5px;
             border-width: thick;
@@ -55,7 +56,7 @@
             </Shape-->
             <!-- <GeoTransform globalGeoOrigin="true"> -->
                 <!-- <GeoOrigin USE="GO"></GeoOrigin> -->
-                <Inline onload='handleLoad(event)' id="inline" nameSpaceName="tiles" url="GeoTileset_Tileset.x3d" ></Inline>
+                <Inline onload='handleLoad(event)' id="inline" nameSpaceName="tiles" _url="MBARI_multibeam.x3d" url="GeoTileset_Tileset.x3d" ></Inline>
             <!-- </GeoTransform> -->
         </Scene>
     </X3D>
@@ -76,6 +77,7 @@
         <option>GeoTileset_TilesetWithDiscreteLOD</option>
         <option>GeoTileset_ImplicitTileset</option>
         <option disabled >GeoTileset_ImplicitTilesetWithJsonSubtree</option>
+        <option>MBARI_multibeam</option>
         <option>PlanetLabs_Angkor_Wat</option>
         <option>PlanetLabs_Cocabamba</option>
         <option>PlanetLabs_San_Francisco</option>
@@ -90,8 +92,13 @@
         <option value="none" >--Please choose a x3d scene--</option>
     </select>
     <label>Google Key:
-        <input id="googleKey" type="'text" size="40" value="BIzaSyBMcau8Z4U50eULAjWSmPUyz6P2_mDgGKQ first B to A" >
+        <input id="googleKey" type="text" size="40" value="BIzaSyBMcau8Z4U50eULAjWSmPUyz6P2_mDgGKQ first B to A" >
     </label>
+    <!-- <div>
+        <label>URL:
+            <input id="customURL" type="url" size="40" value="my.json" >
+        </label>
+    </div> -->
 </body>
 <script>
     const inline = document.querySelector('#Inline');
@@ -100,10 +107,31 @@
     const skipShowAll = 'skipShowAll';
     const needsKeyName = 'needsKey';
     const googleKeyEl = document.querySelector('#googleKey');
+    
+    // const inputURL = document.querySelector('#customURL');
+
+    // inputURL.addEventListener('keypress', (e) => {
+    //     if (e.key === 'Enter') {
+    //         const url = input.value.trim();
+            
+    //         if (url) {
+    //             const option = document.createElement('option');
+    //             option.value = url;
+    //             option.textContent = url;
+    //             selectEl.appendChild(option);
+                
+    //             // Optional: Clear input and select the new option
+    //             inputURL.value = '';
+    //             selectEl.value = url;
+    //         }
+    //     }
+    // });
+
     function handleChange(event) {
         let option = event.target.options[event.target.selectedIndex].value;
         inline.setAttribute('url', option + ext);
     }
+
     function handleLoad(event) {
         const googleKey = googleKeyEl.value;
         const selectedAttributes = selectEl.options[selectEl.selectedIndex].attributes
