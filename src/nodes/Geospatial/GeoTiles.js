@@ -80,7 +80,7 @@ x3dom.registerNodeType(
             this._maximumScreenSpaceError = this._vf.maximumScreenSpaceError;
             this._fovBuffer = 0; // for conservative culling
             this._lastTileUpdate = -1;
-            this._updatePeriod = 300; // updates only every milliseconds
+            this._updatePeriod = 100; // updates only every milliseconds
 
             this._load = x3dom.loaders.core.load;
             this._Tiles3DLoader = x3dom.loaders[ "3d-tiles" ].Tiles3DLoader;
@@ -113,7 +113,7 @@ x3dom.registerNodeType(
                 const rt = doc._x3dElem.runtime;
                 if ( rt.canvas.doc.isAnimating() )
                 {
-                    console.log( "animating" );
+                    //console.log( "animating" );
                     return;
                 }
                 const rad2deg = 180 / Math.PI;
@@ -147,7 +147,11 @@ x3dom.registerNodeType(
                 const negFwdDir = eyegc.subtract( fwdgc );
                 let rotation = x3dom.fields.Quaternion.rotateFromTo( eyegc, negFwdDir );
                 const pitch = rotation.angle() * rad2deg;
-                //console.log( pitch );
+                // const excludeRange = function (value, min, max) {
+                //     if ((value < min) || (value > max)) return value
+                //     const mid = (min + max) / 2;
+                //     return value < mid ? min : max;
+                // };
                 //get North vector from shifted GD latitude or Northpole GC
                 //let northPoleGC = new x3dom.fields.SFVec3f( 0, 0, 6356752.29822);//6378137*(1-1/298.257) );
                 const northShiftGD = new x3dom.fields.SFVec3f( gd.y + 0.001, gd.x, gd.z );
@@ -170,10 +174,10 @@ x3dom.registerNodeType(
                 const width = rt.getWidth();
                 const fovy = fov * rad2deg + this._fovBuffer; //2 * Math.atan( height/width * Math.tan(fov * 0.5)) * rad2deg;
                 const zoom = this.getZoomFromElevation( {
-                    elevation : Math.max( gd.z, 1 ), //not 0, divide by zero error
+                    elevation : Math.max( Math.abs( gd.z ), 1 ), //not 0, divide by zero error
                     latitude  : gd.y,
                     height    : height,
-                    pitch     : pitch,
+                    //pitch     : 0,//excludeRange( pitch, 70, 110 ),
                     fovy      : fovy * 2.0 // 90 is most robust
                 } );
                 rt.addMeasurement( "pitch", pitch );
@@ -203,6 +207,7 @@ x3dom.registerNodeType(
                     this.viewport = zoom > this._GlobeMaxZoom ? new this._WebMercatorViewport( viewportOpts ) : new this._GlobeViewport( viewportOpts );
                     return;
                 }
+                //this.viewport = zoom > this._GlobeMaxZoom ? new this._WebMercatorViewport( viewportOpts ) : new this._GlobeViewport( viewportOpts );
                 //this.tileset3d.update ( this.viewport );
                 //console.log(this.tileset3d.selectedTiles);
                 return this.tileset3d.selectTiles( this.viewport ); //select tiles seems to time better
@@ -345,6 +350,8 @@ x3dom.registerNodeType(
                 //console.log( 'missing:', missingTiles );
                 //console.log( 'removed:', removedTiles );
                 this._geoOriginTransform.nodeChanged();
+                //this.invalidateVolume();
+                this._nameSpace.doc.needRender = true;
                 return selectedTiles; //required
             },
 
@@ -507,12 +514,40 @@ x3dom.registerNodeType(
              * @param options.elevation - Physical camera elevation in meters above the ground
              * @param options.latitude - Latitude of the viewport center in degrees
              * @param options.height - Height of the viewport in pixels
-             * @param options.pitch - Tilt of the camera in degrees. Default `0`
              * @param options.fovy - Camera field of view in degrees. If provided, overrides `altitude`
              * @param options.altitude - Camera altitude relative to the viewport height. Default `1.5`
              * @returns Zoom level for use in WebMercatorViewport
              */
             getZoomFromElevation : function getZoomFromElevation ( options = {
+                elevation : 0,
+                latitude  : 0,
+                height    : 0,
+                fovy      : null,
+                altitude  : 1.5
+            } )
+            {
+                const { elevation, latitude, height, fovy, altitude = 1.5 } = options;
+                const altitudeRatio = fovy ? this.fovyToAltitude( fovy ) : altitude;
+                return (
+                    this.getMeterZoom( latitude ) +
+                            Math.log2( Math.abs( ( altitudeRatio * height ) / elevation ) )
+                );
+            },
+
+            /**
+             * Returns the zoom level that will position the camera at the given elevation above the ground looking along pitch.
+             * Can be used to create a WebMercatorViewport from a camera at a known physical elevation (e.g. for 3D tileset traversal).
+             *
+             * @param options
+             * @param options.elevation - Physical camera elevation in meters above the ground
+             * @param options.latitude - Latitude of the viewport center in degrees
+             * @param options.height - Height of the viewport in pixels
+             * @param options.pitch - Tilt of the camera in degrees. Default `0`
+             * @param options.fovy - Camera field of view in degrees. If provided, overrides `altitude`
+             * @param options.altitude - Camera altitude relative to the viewport height. Default `1.5`
+             * @returns Zoom level for use in WebMercatorViewport
+             */
+            getZoomFromElevationAlongPitch : function getZoomFromElevationAlongPitch ( options = {
                 elevation : 0,
                 latitude  : 0,
                 height    : 0,
