@@ -81,7 +81,7 @@ x3dom.registerNodeType(
             this._fovBuffer = 0; // for conservative culling
             this._lastTileUpdate = -1;
             this._updatePeriod = 100; // updates only every milliseconds
-
+            this._waitMaxPeriod = 1000;// wait at most this milliseconds while navigating
             this._load = x3dom.loaders.core.load;
             this._Tiles3DLoader = x3dom.loaders[ "3d-tiles" ].Tiles3DLoader;
             this._Tileset3D = x3dom.loaders.tiles.Tileset3D;
@@ -203,11 +203,11 @@ x3dom.registerNodeType(
                 }
                 if ( !viewport_unchanged )
                 {
-                    console.log( "viewport changed, waiting for calm, current zoom: ", zoom );
+                    console.log( "viewport changed, waiting for pause, current zoom: ", zoom );
                     this.viewport = zoom > this._GlobeMaxZoom ? new this._WebMercatorViewport( viewportOpts ) : new this._GlobeViewport( viewportOpts );
-                    return;
+                    if ( Date.now() - this._lastTileUpdate < this._waitMaxPeriod ) { return; }
+                    console.log( " stopped waiting for pause after ", Date.now() - this._lastTileUpdate );
                 }
-                //this.viewport = zoom > this._GlobeMaxZoom ? new this._WebMercatorViewport( viewportOpts ) : new this._GlobeViewport( viewportOpts );
                 //this.tileset3d.update ( this.viewport );
                 //console.log(this.tileset3d.selectedTiles);
                 return this.tileset3d.selectTiles( this.viewport ); //select tiles seems to time better
